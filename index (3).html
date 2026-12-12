@@ -1,0 +1,2547 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>რობოტუნიების ციფრული ქალაქი — GAIA AI Hub</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b19;
+      color: #f8fafc;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Top HUD */
+    #hud-top {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .stat-pill {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 7px 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    .crystal-pill { border-color: rgba(168, 85, 247, 0.65); color: #e9d5ff; }
+    .xp-pill { border-color: rgba(250, 204, 21, 0.65); color: #fef08a; }
+    .build-pill { border-color: rgba(52, 211, 153, 0.65); color: #a7f3d0; }
+
+    /* Mission Objective Bar */
+    #objective-bar {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 18;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #e0f2fe;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      max-width: 94vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s;
+    }
+
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(0); }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.45);
+    }
+
+    .build-btn {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.45);
+    }
+
+    .shop-btn {
+      background: linear-gradient(135deg, #7c3aed, #9333ea);
+      color: #fff;
+    }
+
+    .guide-btn {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #0f172a;
+    }
+
+    .teacher-btn {
+      background: rgba(30, 41, 59, 0.92);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .ghost-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .icon-btn {
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 7px 11px;
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      position: fixed;
+      top: 105px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      padding: 11px 22px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+      animation: popIn 0.25s ease;
+      max-width: 92vw;
+    }
+
+    .alert-danger {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border: 2px solid #fca5a5;
+      color: #fff;
+    }
+
+    .alert-success {
+      background: linear-gradient(135deg, #059669, #047857);
+      border: 2px solid #6ee7b7;
+      color: #fff;
+    }
+
+    /* Interact Prompt */
+    .interact-prompt {
+      position: fixed;
+      bottom: 115px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid #38bdf8;
+      color: #e0f2fe;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 0.98rem;
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.55);
+      cursor: pointer;
+    }
+
+    /* Overlays & Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .overlay.active { display: flex; }
+
+    .modal-card {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 22px;
+      padding: 24px;
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+      animation: popIn 0.22s ease;
+    }
+
+    .teacher-card { max-width: 860px; }
+
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.18);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .diff-badge {
+      background: rgba(250, 204, 21, 0.18);
+      color: #fde047;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .start-card h1 {
+      margin: 10px 0 6px;
+      font-size: 1.75rem;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: #cbd5e1;
+      font-size: 0.94rem;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    /* Visual Step-by-Step How to Play Cards */
+    .howto-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .howto-step {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: left;
+    }
+
+    .howto-step .step-num {
+      display: inline-block;
+      background: #0284c7;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+
+    .howto-step h4 {
+      font-size: 0.92rem;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+
+    .howto-step p {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      line-height: 1.38;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    input, select {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+
+    .start-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .controls-hint {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.75);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+
+    /* Quiz Modal */
+    .quiz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .close-x {
+      background: rgba(255,255,255,0.08);
+      border: none;
+      color: #cbd5e1;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    #quiz-question {
+      font-size: 1.15rem;
+      line-height: 1.5;
+      margin-bottom: 16px;
+      color: #f1f5f9;
+    }
+
+    .options-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .option-btn {
+      background: rgba(30, 41, 59, 0.95);
+      border: 2px solid #334155;
+      color: #f8fafc;
+      padding: 13px 16px;
+      border-radius: 14px;
+      text-align: left;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .option-btn.correct {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.22);
+      color: #a7f3d0;
+    }
+
+    .option-btn.wrong {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.22);
+      color: #fecaca;
+    }
+
+    .feedback-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .feedback-box.ok {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid #10b981;
+      color: #a7f3d0;
+    }
+
+    .feedback-box.err {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+    }
+
+    .quiz-footer {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #94a3b8;
+      font-size: 0.85rem;
+    }
+
+    /* Shop Grid */
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .shop-item {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .shop-item h4 { font-size: 1.02rem; color: #38bdf8; }
+    .shop-item p { font-size: 0.86rem; color: #94a3b8; line-height: 1.4; }
+
+    /* Teacher Dashboard */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .tab-btn.active {
+      background: #0284c7;
+      color: #fff;
+      border-color: #0284c7;
+    }
+
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #1e293b;
+      text-align: left;
+    }
+
+    th { background: #0f172a; color: #38bdf8; }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .add-q-form input, .add-q-form select {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid #334155;
+      margin: 18px 0;
+    }
+
+    .small-note {
+      font-size: 0.84rem;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+
+    /* Mobile Controls */
+    #mobile-controls {
+      display: none;
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 22;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .dpad, .mobile-actions { pointer-events: auto; }
+
+    .dpad {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dpad-mid { display: flex; gap: 4px; }
+
+    .dpad button, .mob-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+
+    .mobile-actions { display: flex; flex-direction: column; gap: 8px; }
+    .mob-btn { width: auto; padding: 0 16px; font-size: 0.94rem; }
+    .action-e { background: rgba(2, 132, 199, 0.92); }
+
+    @media (max-width: 820px) {
+      #mobile-controls { display: flex; }
+      #start-overlay.active ~ #mobile-controls { display: none; }
+      .form-grid-2 { grid-template-columns: 1fr; }
+      #objective-bar { top: 96px; font-size: 0.78rem; }
+    }
+
+    .hidden { display: none !important; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+  <!-- Start / Student Login Modal with Clear How-To-Play -->
+  <div id="start-overlay" class="overlay active">
+    <div class="modal-card start-card">
+      <div class="badge">GAIA AI HUB • 3D BUILD & DEFEND</div>
+      <h1>🤖 რობოტუნიების ციფრული ქალაქი</h1>
+      <p class="subtitle">მართე კეთილი რობოტუნია, მოიპოვე კრისტალები სწორი პასუხებით, ააშენე 4 ციფრული კუნძული და დაიცავი ქალაქი ბოროტი ვირუს-რობოტებისგან!</p>
+
+      <!-- Visual 4-Step Guide right on Welcome Screen -->
+      <div class="howto-grid">
+        <div class="howto-step">
+          <span class="step-num">ნაბიჯი 1</span>
+          <h4>🚶 იმოძრავე კუნძულზე</h4>
+          <p>გამოიყენე <b>W A S D</b> (ან ეკრანის ისრები) და მიდი მანათობელ კომპიუტერ-ტერმინალთან.</p>
+        </div>
+        <div class="howto-step">
+          <span class="step-num">ნაბიჯი 2</span>
+          <h4>💻 გახსენი ტერმინალი [E]</h4>
+          <p>უპასუხე AI და კიბერუსაფრთხოების კითხვებს. სწორ პასუხზე იღებ <b>+15 💎 კრისტალს</b>.</p>
+        </div>
+        <div class="howto-step">
+          <span class="step-num">ნაბიჯი 3</span>
+          <h4>🏗️ ააშენე ქალაქი</h4>
+          <p>დააჭირე <b>„🔨 აშენება (10 💎)“</b> — კოშკები, კედლები და ხიდები აშენდება შემდეგ კუნძულზე გადასასვლელად!</p>
+        </div>
+        <div class="howto-step">
+          <span class="step-num">ნაბიჯი 4</span>
+          <h4>🛡️ დაამარცხე ვირუს-ბოტი</h4>
+          <p>მცდარ პასუხზე ჩნდება <b>ბოროტი რობოტი</b>! მიირბინე და შეეჯახე მას, რომ ქალაქი არ დაანგრიოს!</p>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <input type="text" id="player-name" placeholder="მოსწავლის სახელი და გვარი..." maxlength="40" />
+        <select id="player-grade">
+          <option value="5-6">V–VI კლასი (საწყისი)</option>
+          <option value="7-9" selected>VII–IX კლასი (საშუალო)</option>
+          <option value="10-12">X–XII კლასი (პროფესიონალი)</option>
+        </select>
+      </div>
+
+      <div class="start-actions">
+        <button id="btn-start-game" class="btn primary-btn">🚀 თამაშის დაწყება / გაგრძელება</button>
+        <button id="btn-reset-save" class="btn ghost-btn" title="ახლიდან დაწყება">🔄 პროგრესის განულება</button>
+      </div>
+
+      <div class="controls-hint">
+        <span><b>W A S D / ისრები</b> — სირბილი</span>
+        <span><b>Space</b> — ხტომა</span>
+        <span><b>E</b> — ტერმინალის გახსნა</span>
+        <span><b>მაუსის გათრევა</b> — კამერის ტრიალი</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top HUD -->
+  <header id="hud-top">
+    <div class="hud-group">
+      <div class="stat-pill xp-pill">⭐ ქულა: <span id="hud-score">0</span></div>
+      <div class="stat-pill crystal-pill">💎 კრისტალები: <span id="hud-crystals">20</span></div>
+      <div class="stat-pill island-pill">🏝️ კუნძული: <span id="hud-island">1 / 4</span></div>
+      <div class="stat-pill build-pill">🏗️ აშენებულია: <span id="hud-built">0 / 24</span></div>
+    </div>
+
+    <div class="hud-group">
+      <button id="btn-build-now" class="btn build-btn">🔨 აშენება (10 💎)</button>
+      <button id="btn-open-shop" class="btn shop-btn">⚡ მაღაზია</button>
+      <button id="btn-open-guide" class="btn guide-btn">❓ ინსტრუქცია</button>
+      <button id="btn-open-teacher" class="btn teacher-btn">👩‍🏫 მასწავლებელი</button>
+      <button id="btn-go-home" class="btn ghost-btn" title="მთავარ გვერდზე დაბრუნება">🏠 მთავარი</button>
+      <button id="btn-toggle-sound" class="btn icon-btn" title="ხმა">🔊</button>
+    </div>
+  </header>
+
+  <!-- Live Mission Objective Bar -->
+  <div id="objective-bar">
+    🎯 <span id="objective-text">მიდი მანათობელ ტერმინალთან და დააჭირე [E]-ს კრისტალების მოსაპოვებლად!</span>
+  </div>
+
+  <!-- Alert Banner (Virus Attack / Build Success) -->
+  <div id="alert-banner" class="alert-banner hidden"></div>
+
+  <!-- Interaction Prompt -->
+  <div id="interact-prompt" class="interact-prompt hidden">
+    დააჭირე <b>[E]</b> ან დააკლიკე ტერმინალის გასახსნელად 💻
+  </div>
+
+  <!-- Mobile On-Screen Controls -->
+  <div id="mobile-controls">
+    <div class="dpad">
+      <button data-key="KeyW">▲</button>
+      <div class="dpad-mid">
+        <button data-key="KeyA">◀</button>
+        <button data-key="KeyS">▼</button>
+        <button data-key="KeyD">▶</button>
+      </div>
+    </div>
+    <div class="mobile-actions">
+      <button id="mob-interact" class="mob-btn action-e">💻 მისია (E)</button>
+      <button id="mob-jump" class="mob-btn action-jump">⬆️ ხტომა</button>
+    </div>
+  </div>
+
+  <!-- In-Game Help / Instruction Modal -->
+  <div id="guide-modal" class="overlay">
+    <div class="modal-card">
+      <div class="quiz-header">
+        <span class="badge">თამაშის წესები და ინსტრუქცია</span>
+        <button id="btn-close-guide" class="close-x">✕</button>
+      </div>
+      <h2 style="margin-bottom: 10px;">🤖 როგორ ვითამაშოთ „რობოტუნიების ციფრული ქალაქი“?</h2>
+      <p class="subtitle">შენი მთავარი მიზანია ოთხივე ციფრული კუნძულის სრულად აშენება (სულ 24 ნაგებობა) და ქალაქის დაცვა.</p>
+
+      <div class="howto-grid">
+        <div class="howto-step">
+          <span class="step-num">1. კრისტალების შეგროვება</span>
+          <h4>💎 კუნძულზე ძიება და ტერმინალები</h4>
+          <p>აკრიფე იასამნისფერი მბრუნავი კრისტალები (+5 💎) ან მიდი მანათობელ ტერმინალთან, დააჭირე <b>[E]</b>-ს და უპასუხე კითხვას (+15 💎).</p>
+        </div>
+        <div class="howto-step">
+          <span class="step-num">2. ქალაქის მშენებლობა</span>
+          <h4>🏗️ კედლები, კოშკები და ხიდები</h4>
+          <p>როცა დააგროვებ 10 💎-ს, დააჭირე ზედა მწვანე ღილაკს <b>„🔨 აშენება (10 💎)“</b>. ყოველი მე-6 ნაგებობა აშენებს <b>ენერგო-ხიდს</b> შემდეგ კუნძულზე გადასასვლელად!</p>
+        </div>
+        <div class="howto-step">
+          <span class="step-num">3. ბოროტი ვირუს-რობოტები</h4>
+          <h4>👾 თავდაცვა შეტევისგან</h4>
+          <p>თუ კითხვაზე მცდარ პასუხს გასცემ, გაჩნდება წითელთვალება <b>ვირუს-რობოტი</b>, რომელიც შენი ნაგებობის დანგრევას ეცდება. სწრაფად მიირბინე და შეეჯახე მას გასანადგურებლად (+50 ქულა)!</p>
+        </div>
+        <div class="howto-step">
+          <span class="step-num">4. რობოტის გაძლიერება</span>
+          <h4>⚡ სახელოსნო და დრონები</h4>
+          <p>გახსენი <b>„⚡ მაღაზია“</b> და შეიძინე ტურბო-სიჩქარე, კიბერ-ფარი ან <b>მცველი დრონი</b>, რომელიც ავტომატურად ანადგურებს მტრებს.</p>
+        </div>
+      </div>
+
+      <button id="btn-got-it" class="btn primary-btn" style="width: 100%;">გასაგებია, ვაგრძელებ თამაშს! 🚀</button>
+    </div>
+  </div>
+
+  <!-- Question / Mission Modal -->
+  <div id="quiz-modal" class="overlay">
+    <div class="modal-card quiz-card">
+      <div class="quiz-header">
+        <span id="quiz-category" class="badge">კიბერუსაფრთხოება</span>
+        <span id="quiz-difficulty" class="diff-badge">დონე 1</span>
+        <button id="btn-close-quiz" class="close-x">✕</button>
+      </div>
+      <h2 id="quiz-question">კითხვის ტექსტი...</h2>
+      <div id="quiz-options" class="options-grid"></div>
+      <div id="quiz-feedback" class="feedback-box hidden"></div>
+      <div class="quiz-footer">
+        <span id="quiz-pool-info">დარჩენილი ახალი კითხვები: 0</span>
+        <button id="btn-next-question" class="btn primary-btn hidden">შემდეგი კითხვა ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upgrade Shop Modal -->
+  <div id="shop-modal" class="overlay">
+    <div class="modal-card shop-card">
+      <div class="quiz-header">
+        <span class="badge">რობოტუნიას სახელოსნო</span>
+        <button id="btn-close-shop" class="close-x">✕</button>
+      </div>
+      <h2>⚡ გააძლიერე შენი რობოტუნია და ქალაქი</h2>
+      <p class="subtitle">დახარჯე მოპოვებული 💎 კრისტალები უკეთესი დაცვისა და სისწრაფისთვის.</p>
+      <div id="shop-items" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Teacher / Question Bank Admin Modal -->
+  <div id="teacher-modal" class="overlay">
+    <div class="modal-card teacher-card">
+      <div class="quiz-header">
+        <span class="badge">მასწავლებლის სამართავი პანელი</span>
+        <button id="btn-close-teacher" class="close-x">✕</button>
+      </div>
+
+      <div id="teacher-login-view">
+        <h3>შეიყვანეთ პაროლი (ნაგულისხმევი: <code>admin2026</code>)</h3>
+        <div class="form-row">
+          <input type="password" id="teacher-pass" placeholder="პაროლი..." />
+          <button id="btn-teacher-login" class="btn primary-btn">შესვლა</button>
+        </div>
+      </div>
+
+      <div id="teacher-dashboard-view" class="hidden">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="tab-students">📊 მოსწავლეთა შედეგები</button>
+          <button class="tab-btn" data-tab="tab-questions">📚 კითხვების ბაზა (<span id="total-q-count">0</span>)</button>
+          <button class="tab-btn" data-tab="tab-firebase">☁️ Firebase სინქრონიზაცია</button>
+        </div>
+
+        <div id="tab-students" class="tab-content active">
+          <div class="toolbar">
+            <button id="btn-export-csv" class="btn shop-btn">📥 შედეგების ექსპორტი (CSV/Excel)</button>
+          </div>
+          <div class="table-wrap">
+            <table id="students-table">
+              <thead>
+                <tr>
+                  <th>მოსწავლე</th>
+                  <th>კლასი</th>
+                  <th>ქულა</th>
+                  <th>სწორი / სულ</th>
+                  <th>აშენებული ბლოკები</th>
+                  <th>დრო</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-questions" class="tab-content hidden">
+          <div class="add-q-form">
+            <h4>➕ ახალი კითხვის დამატება ბაზაში</h4>
+            <div class="form-grid-2">
+              <input type="text" id="new-q-cat" placeholder="კატეგორია (მაგ: AI პრაქტიკუმი)" />
+              <select id="new-q-island">
+                <option value="1">კუნძული 1 (საწყისი)</option>
+                <option value="2">კუნძული 2 (პრომპტები)</option>
+                <option value="3">კუნძული 3 (Deepfake & მედია)</option>
+                <option value="4">კუნძული 4 (AI ციტადელი)</option>
+              </select>
+            </div>
+            <input type="text" id="new-q-text" placeholder="კითხვის ტექსტი..." />
+            <div class="form-grid-2">
+              <input type="text" id="new-q-opt0" placeholder="ვარიანტი A" />
+              <input type="text" id="new-q-opt1" placeholder="ვარიანტი B" />
+              <input type="text" id="new-q-opt2" placeholder="ვარიანტი C" />
+              <input type="text" id="new-q-opt3" placeholder="ვარიანტი D" />
+            </div>
+            <div class="form-grid-2">
+              <select id="new-q-correct">
+                <option value="0">სწორია: ვარიანტი A</option>
+                <option value="1">სწორია: ვარიანტი B</option>
+                <option value="2">სწორია: ვარიანტი C</option>
+                <option value="3">სწორია: ვარიანტი D</option>
+              </select>
+              <input type="text" id="new-q-exp" placeholder="მოკლე ახსნა (რატომ არის სწორი)..." />
+            </div>
+            <button id="btn-add-question" class="btn primary-btn">💾 კითხვის შენახვა</button>
+          </div>
+
+          <hr />
+          <div class="bulk-upload">
+            <h4>📂 ასობით კითხვის ერთიანი ატვირთვა (JSON ან CSV)</h4>
+            <p class="small-note">ფორმატი CSV-სთვის: <code>კატეგორია;კუნძული(1-4);კითხვა;ვარიანტიA;ვარიანტიB;ვარიანტიC;ვარიანტიD;სწორიინდექსი(0-3);ახსნა</code></p>
+            <input type="file" id="bulk-file-input" accept=".json,.csv" />
+            <button id="btn-download-sample-csv" class="btn ghost-btn">📄 ნიმუშის ჩამოტვირთვა (CSV)</button>
+          </div>
+        </div>
+
+        <div id="tab-firebase" class="tab-content hidden">
+          <p class="small-note">ჩასვი შენი Firebase Realtime Database URL (მაგ: <code>https://your-project-default-rtdb.firebaseio.com</code>), რომ მოსწავლეთა შედეგები და კითხვები ონლაინ შეინახოს.</p>
+          <input type="text" id="firebase-url-input" placeholder="https://...-default-rtdb.firebaseio.com" />
+          <button id="btn-save-firebase" class="btn primary-btn">🔗 დაკავშირება</button>
+          <p id="firebase-status" class="small-note"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D Canvas Container -->
+  <div id="game-container"></div>
+
+  <script>
+    // ============================================================================
+    // 1. კითხვების საწყისი ბაზა (30 კითხვა 4 კუნძულზე)
+    // ============================================================================
+    const DEFAULT_QUESTIONS = [
+      {
+        id: "q1", island: 1, category: "კიბერ-ჰიგიენა",
+        question: "რომელი პაროლი ითვლება ყველაზე დაცულად?",
+        options: ["12345678", "giorgi2012", "R#9kL!2mP$8xQ", "paroli123"],
+        correct: 2,
+        explanation: "ძლიერი პაროლი შეიცავს დიდ და პატარა ასოებს, ციფრებს, სპეციალურ სიმბოლოებს და მინიმუმ 12 სიმბოლოსგან შედგება."
+      },
+      {
+        id: "q2", island: 1, category: "კიბერ-ჰიგიენა",
+        question: "რას ნიშნავს ორფაქტორიანი ავთენტიფიკაცია (2FA)?",
+        options: ["ორი სხვადასხვა ექაუნთის ქონას", "პაროლთან ერთად დამატებითი დამადასტურებელი კოდის გამოყენებას", "პაროლის ორჯერ ჩაწერას", "მხოლოდ ტელეფონით შესვლას"],
+        correct: 1,
+        explanation: "2FA იცავს ანგარიშს მაშინაც კი, თუ ვინმემ შენი პაროლი გაიგო — შესასვლელად საჭიროა SMS ან აპლიკაციის კოდი."
+      },
+      {
+        id: "q3", island: 1, category: "კიბერ-ჰიგიენა",
+        question: "მიიღე შეტყობინება: „მოიგე iPhone! გადადი ამ უცნაურ ბმულზე და შეიყვანე ბარათის კოდი“. რა ჰქვია ამ შეტევას?",
+        options: ["ფიშინგი (Phishing)", "ბექაფი (Backup)", "კოდირება", "მოდერაცია"],
+        correct: 0,
+        explanation: "ფიშინგი არის თაღლითური მცდელობა, მოტყუებით გამოგძალონ პირადი მონაცემები ან პაროლები ყალბი ბმულებით."
+      },
+      {
+        id: "q4", island: 1, category: "პერსონალური მონაცემები",
+        question: "რომელი ინფორმაციის გამოქვეყნება არ შეიძლება საჯარო სოციალურ ქსელში?",
+        options: ["საყვარელი წიგნის სათაური", "სახლის ზუსტი მისამართი და პირადი ნომერი", "საყვარელი ფერი", "ჰობი და სპორტი"],
+        correct: 1,
+        explanation: "პირადი ნომერი, მისამართი და ტელეფონი კონფიდენციალურია და ბოროტმოქმედებმა შეიძლება ბოროტად გამოიყენონ."
+      },
+      {
+        id: "q5", island: 1, category: "კიბერ-ჰიგიენა",
+        question: "რატომ არის აუცილებელი პროგრამებისა და ოპერაციული სისტემის განახლება (Update)?",
+        options: ["მხოლოდ ფერების შესაცვლელად", "უსაფრთხოების ხვრელების დასახურად და ვირუსებისგან დასაცავად", "ინტერნეტის ასაჩქარებლად", "მეხსიერების გასავსებად"],
+        correct: 1,
+        explanation: "განახლებები ასწორებს პროგრამულ შეცდომებს, რომლებსაც ჰაკერები სისტემაში შესაღწევად იყენებენ."
+      },
+      {
+        id: "q6", island: 1, category: "ციფრული ქცევა",
+        question: "საჯარო, პაროლის გარეშე დაცულ Wi-Fi ქსელში (მაგ. კაფეში ან პარკში) რისი გაკეთებაა სარისკო?",
+        options: ["ამინდის პროგნოზის ნახვა", "ინტერნეტ-ბანკში შესვლა და პაროლების შეყვანა", "მულტფილმის ყურება", "კალკულატორის გამოყენება"],
+        correct: 1,
+        explanation: "დაუცველ საჯარო Wi-Fi ქსელში გადაცემული მონაცემები შესაძლოა სხვამ გადაიჭიროს."
+      },
+      {
+        id: "q7", island: 1, category: "კიბერ-ჰიგიენა",
+        question: "რა არის სარეზერვო ასლი (Backup)?",
+        options: ["ვირუსის სახეობა", "მნიშვნელოვანი ფაილების შენახვა დამატებით დისკზე ან ღრუბელში", "კომპიუტერის გადატვირთვა", "ეკრანის ფოტო"],
+        correct: 1,
+        explanation: "Backup გვიცავს მონაცემთა დაკარგვისგან კომპიუტერის დაზიანების ან ვირუსული შეტევის შემთხვევაში."
+      },
+      {
+        id: "q8", island: 1, category: "უსაფრთხო ჩამოტვირთვა",
+        question: "საიდან უნდა გადმოვწეროთ აპლიკაციები და თამაშები უსაფრთხოდ?",
+        options: ["ნებისმიერი უცნობი საიტიდან", "მხოლოდ ოფიციალური მაღაზიებიდან (Google Play, App Store, Microsoft Store)", "კომენტარებში დატოვებული ბმულებიდან", "უცნობი ელფოსტიდან"],
+        correct: 1,
+        explanation: "ოფიციალური პლატფორმები ამოწმებენ აპლიკაციებს მავნე კოდის (Malware) არსებობაზე."
+      },
+      {
+        id: "q9", island: 1, category: "კიბერბულინგი",
+        question: "როგორ უნდა მოიქცე, თუ ინტერნეტში ვინმე გემუქრება ან შეურაცხყოფას გაყენებს?",
+        options: ["აგრესიითვე უპასუხო", "შეინახო მტკიცებულება (Screenshot), დაბლოკო და უთხრა უფროსს/მასწავლებელს", "გააუქმო ყველა სასწავლო პროფილი", "დამალო და არავის უთხრა"],
+        correct: 1,
+        explanation: "სქრინშოთის შენახვა, დაბლოკვა და სანდო უფროსისთვის შეტყობინება ყველაზე სწორი ნაბიჯია."
+      },
+      {
+        id: "q10", island: 1, category: "კიბერ-ჰიგიენა",
+        question: "რატომ არ შეიძლება ერთი და იმავე პაროლის გამოყენება ყველა საიტზე?",
+        options: ["დაგვავიწყდება", "თუ ერთი საიტი გატყდა, ჰაკერი ყველა სხვა ანგარიშზეც შევა", "ბრაუზერი აკრძალავს", "კომპიუტერი შენელდება"],
+        correct: 1,
+        explanation: "უნიკალური პაროლები თითოეული სერვისისთვის დომინოს ეფექტისგან გვიცავს."
+      },
+      {
+        id: "q11", island: 2, category: "AI საფუძვლები",
+        question: "რას ნიშნავს აბრევიატურა AI?",
+        options: ["Automatic Internet", "Artificial Intelligence (ხელოვნური ინტელექტი)", "Audio Interface", "Advanced Input"],
+        correct: 1,
+        explanation: "AI ნიშნავს ხელოვნურ ინტელექტს — ტექნოლოგიას, რომელიც კომპიუტერს სწავლის, ანალიზისა და გენერაციის უნარს აძლევს."
+      },
+      {
+        id: "q12", island: 2, category: "პრომპტ-ინჟინერია",
+        question: "რა არის „პრომპტი“ (Prompt) ხელოვნურ ინტელექტთან მუშაობისას?",
+        options: ["კომპიუტერის პროცესორი", "ინსტრუქცია ან კითხვა, რომელსაც მომხმარებელი აძლევს AI-ს", "ანტივირუსული პროგრამა", "ინტერნეტის სიჩქარე"],
+        correct: 1,
+        explanation: "რაც უფრო ზუსტი და დეტალურია პრომპტი, მით უფრო ხარისხიან პასუხს გვაძლევს AI."
+      },
+      {
+        id: "q13", island: 2, category: "პრომპტ-ინჟინერია",
+        question: "რომელი პრომპტია შედგენილი უფრო სწორად?",
+        options: [
+          "დამიწერე რამე კოსმოსზე",
+          "იმოქმედე როგორც ასტრონომმა და მე-6 კლასელისთვის გასაგებ ენაზე ამიხსენი 3 საინტერესო ფაქტი მარსის შესახებ",
+          "მარსი მითხარი",
+          "კოსმოსი ტექსტი"
+        ],
+        correct: 1,
+        explanation: "კარგ პრომპტს აქვს როლი (ასტრონომი), აუდიტორია (მე-6 კლასელი), კონკრეტული დავალება და ფორმატი."
+      },
+      {
+        id: "q14", island: 2, category: "AI ეთიკა",
+        question: "შეიძლება თუ არა ხელოვნურ ინტელექტს (მაგ. ChatGPT, Gemini) გავუზიაროთ სხვისი პირადი მონაცემები ან პაროლები?",
+        options: ["კი, ყოველთვის", "არა, კონფიდენციალური და პირადი მონაცემების შეყვანა დაუშვებელია", "მხოლოდ ღამით", "თუ ლამაზად ვთხოვთ"],
+        correct: 1,
+        explanation: "AI ჩატებში შეყვანილი ინფორმაცია შესაძლოა დამუშავდეს სერვერებზე, ამიტომ პირადი საიდუმლოებები არ უნდა ჩავწეროთ."
+      },
+      {
+        id: "q15", island: 2, category: "AI შეზღუდვები",
+        question: "რას ნიშნავს AI-ს „ჰალუცინაცია“?",
+        options: ["როცა ეკრანი ციმციმებს", "როცა AI თავდაჯერებულად იგონებს არასწორ ან არარსებულ ფაქტს", "როცა კომპიუტერი ითიშება", "როცა ხმა იკარგება"],
+        correct: 1,
+        explanation: "ენობრივი მოდელები პროგნოზირებენ სიტყვებს და ზოგჯერ შეიძლება გამოიგონონ ფაქტი — ამიტომ გადამოწმება აუცილებელია!"
+      },
+      {
+        id: "q16", island: 2, category: "AI ინსტრუმენტები",
+        question: "რომელი ინსტრუმენტი გამოიყენება AI-ს დახმარებით მუსიკისა და სიმღერების შესაქმნელად?",
+        options: ["Suno / Google Flow Music", "Excel", "Calculator", "Paint"],
+        correct: 0,
+        explanation: "Suno და Google Flow თანამედროვე AI პლატფორმებია ტექსტის მიხედვით მუსიკისა და ვოკალის შესაქმნელად."
+      },
+      {
+        id: "q17", island: 2, category: "მანქანური სწავლება",
+        question: "როგორ სწავლობს ხელოვნური ინტელექტი კატისა და ძაღლის გარჩევას?",
+        options: ["ინტუიციით", "ათასობით მონიშნული სურათის (მონაცემების) ანალიზითა და კანონზომიერებების პოვნით", "წიგნების კითხვით", "მხოლოდ ერთი ფოტოს ნახვით"],
+        correct: 1,
+        explanation: "მანქანური სწავლება (Machine Learning) ეფუძნება დიდი მოცულობის მონაცემებზე წვრთნას."
+      },
+      {
+        id: "q18", island: 2, category: "სწავლა AI-სთან ერთად",
+        question: "როგორ არის ყველაზე სასარგებლო AI-ს გამოყენება საშინაო დავალების დროს?",
+        options: [
+          "პირდაპირ გადავაწერინოთ პასუხი და არც წავიკითხოთ",
+          "ვთხოვოთ თემის ახსნა, მაგალითების მოყვანა და ჩვენი ნამუშევრის შემოწმება",
+          "მივატოვოთ სწავლა",
+          "მხოლოდ თამაშები ვაწერინოთ"
+        ],
+        correct: 1,
+        explanation: "AI საუკეთესოა როგორც პერსონალური რეპეტიტორი, რომელიც გეხმარება გაგებაში და არა მზა პასუხის უაზრო გადაწერაში."
+      },
+      {
+        id: "q19", island: 3, category: "Deepfake",
+        question: "რა არის Deepfake?",
+        options: ["ღრმა ზღვის თევზი", "AI-ს მიერ შექმნილი ან შეცვლილი რეალისტური ვიდეო/აუდიო, სადაც ადამიანი ამბობს იმას, რაც არ უთქვამს", "ახალი სოციალური ქსელი", "ანტივირუსი"],
+        correct: 1,
+        explanation: "Deepfake ტექნოლოგია ცვლის სახესა და ხმას, რაც ხშირად დეზინფორმაციის გასავრცელებლად გამოიყენება."
+      },
+      {
+        id: "q20", island: 3, category: "AI სურათების ამოცნობა",
+        question: "რა დეტალებით შეგვიძლია ხშირად ამოვიცნოთ AI-ს მიერ გენერირებული ფოტო?",
+        options: [
+          "ფოტო ყოველთვის შავ-თეთრია",
+          "არაბუნებრივი თითები, დამახინჯებული წარწერები ფონზე და ზედმეტად პრიალა კანი",
+          "ფოტოზე ყოველთვის რობოტია",
+          "ფაილი ძალიან პატარაა"
+        ],
+        correct: 1,
+        explanation: "AI გენერატორებს ხშირად უჭირთ წვრილი დეტალები: ხელის თითები, ასიმეტრიული საყურეები და ფონური ტექსტები."
+      },
+      {
+        id: "q21", island: 3, category: "ფაქტების გადამოწმება",
+        question: "ნახე სენსაციური ახალი ამბავი, რომელიც ძალიან გაბრაზებს ან გაოცებს. რა უნდა გააკეთო გაზიარებამდე?",
+        options: ["მაშინვე გააზიარო ყველა ჯგუფში", "გადაამოწმო მინიმუმ 2 სანდო და ოფიციალურ წყაროში", "დააკომენტარო დაუფიქრებლად", "მხოლოდ სათაური წაიკითხო"],
+        correct: 1,
+        explanation: "ემოციური სათაურები (Clickbait) სწორედ იმისთვის იქმნება, რომ გადამოწმების გარეშე გააზიარო."
+      },
+      {
+        id: "q22", island: 3, category: "ციფრული თაღლითობა",
+        question: "ინტერნეტში გვთავაზობენ: „ჩადე 50 ლარი და ხვალ გარანტირებულად მიიღებ 5000 ლარს!“. რა არის ეს?",
+        options: ["საბანკო ანაბარი", "ფინანსური პირამიდა / ონლაინ თაღლითობა", "სახელმწიფო გრანტი", "უფასო საჩუქარი"],
+        correct: 1,
+        explanation: "არარეალურად სწრაფი და გარანტირებული გამდიდრების დაპირება კლასიკური ფინანსური თაღლითობის ნიშანია."
+      },
+      {
+        id: "q23", island: 3, category: "ვიზუალური ვერიფიკაცია",
+        question: "რომელი ხელსაწყო გვეხმარება გავიგოთ, საიდან და როდის გავრცელდა კონკრეტული ფოტო რეალურად?",
+        options: ["Google Reverse Image Search (სურათით ძიება)", "Microsoft Word", "Windows Media Player", "Notepad"],
+        correct: 0,
+        explanation: "სურათით ძიება გვაჩვენებს ფოტოს პირველწყაროს და გვეხმარება ძველი ფოტოების ახალ ამბავად გასაღების მხილებაში."
+      },
+      {
+        id: "q24", island: 3, category: "წყაროს სანდოობა",
+        question: "რა მიანიშნებს იმაზე, რომ ვებსაიტი შესაძლოა ყალბი ან საეჭვო იყოს?",
+        options: ["ავტორის და რედაქციის შესახებ ინფორმაცია საერთოდ არ არსებობს და დომენი უცნაურია", "აქვს კონტაქტის გვერდი", "მითითებულია წყაროები", "ტექსტი გამართულია"],
+        correct: 0,
+        explanation: "სანდო მედიას ყოველთვის ჰყავს პასუხისმგებელი რედაქცია, ავტორები და გამჭვირვალე საკონტაქტო ინფორმაცია."
+      },
+      {
+        id: "q25", island: 4, category: "ალგორითმები",
+        question: "რა არის ალგორითმი?",
+        options: ["კომპიუტერის ეკრანი", "ამოცანის გადასაჭრელად საჭირო ზუსტი ნაბიჯების თანმიმდევრობა", "ინტერნეტ კაბელი", "ვიდეო თამაში"],
+        correct: 1,
+        explanation: "ალგორითმი არის ნაბიჯ-ნაბიჯ ინსტრუქცია, რომელსაც კომპიუტერი ან რობოტი ასრულებს."
+      },
+      {
+        id: "q26", island: 4, category: "რეკომენდაციის სისტემები",
+        question: "როგორ ხვდება YouTube ან TikTok, რა ვიდეოები შემოგვთავაზოს?",
+        options: ["შემთხვევით ირჩევს", "AI რეკომენდაციის ალგორითმი აანალიზებს რას ვუყურებთ, რას ვალაიქებთ და რამდენ ხანს ვჩერდებით ვიდეოზე", "ადამიანები ხელით გვირჩევენ", "მხოლოდ ანბანის მიხედვით"],
+        correct: 1,
+        explanation: "რეკომენდაციის ალგორითმები სწავლობენ ჩვენს ქცევას, რათა მეტი დრო გავატაროთ პლატფორმაზე."
+      },
+      {
+        id: "q27", island: 4, category: "საავტორო უფლებები",
+        question: "რატომ არის მნიშვნელოვანი წყაროსა და ავტორის მითითება პროექტის შექმნისას?",
+        options: ["მხოლოდ სილამაზისთვის", "ინტელექტუალური საკუთრების პატივისცემისა და პლაგიატის თავიდან ასაცილებლად", "ფაილის ზომის გასაზრდელად", "არ არის მნიშვნელოვანი"],
+        correct: 1,
+        explanation: "სხვისი ნაშრომის მითვისება პლაგიატია; ციფრულ სამყაროში ავტორის მითითება აუცილებელი კულტურაა."
+      },
+      {
+        id: "q28", island: 4, category: "ციფრული კვალი",
+        question: "რა არის „ციფრული კვალი“ (Digital Footprint)?",
+        options: ["კლავიატურაზე დატოვებული ანაბეჭდი", "ყველა მონაცემი, კომენტარი, ფოტო და ძიების ისტორია, რასაც ინტერნეტში ვტოვებთ", "მაუსის კურსორი", "პრინტერის ნაბეჭდი"],
+        correct: 1,
+        explanation: "ინტერნეტში გაკეთებული ყოველი ქმედება ტოვებს კვალს, რომელიც წლების განმავლობაში ინახება."
+      },
+      {
+        id: "q29", island: 4, category: "რობოტიკა და სენსორები",
+        question: "რისთვის სჭირდება ავტონომიურ რობოტს სენსორები (ულტრაბგერითი, კამერა, ლიდარი)?",
+        options: ["მუსიკის მოსასმენად", "გარემოს აღსაქმელად, დაბრკოლებების ასაცილებლად და სივრცეში ორიენტაციისთვის", "ელემენტის დასატენად", "ფერის შესაცვლელად"],
+        correct: 1,
+        explanation: "სენსორები რობოტის „თვალები და ყურებია“, რომელთა მონაცემებსაც AI ამუშავებს."
+      },
+      {
+        id: "q30", island: 4, category: "მომავლის პროფესიები",
+        question: "რომელი უნარია ყველაზე მნიშვნელოვანი AI ეპოქაში წარმატებისთვის?",
+        options: ["ინფორმაციის უბრალოდ დაზეპირება", "კრიტიკული აზროვნება, კრეატიულობა და AI ინსტრუმენტების გონივრული მართვა", "ტექნოლოგიების სრული უარყოფა", "მხოლოდ სწრაფი ბეჭდვა"],
+        correct: 1,
+        explanation: "ხელოვნური ინტელექტი ვერ ცვლის ადამიანის კრიტიკულ განსჯას, ემპათიასა და შემოქმედებით იდეებს."
+      }
+    ];
+
+    // ============================================================================
+    // 2. ლოკალური და Firebase სინქრონიზაციის მოდული
+    // ============================================================================
+    const StorageManager = {
+      STORAGE_KEY: "robotunia_city_save_v1",
+      QUESTIONS_KEY: "robotunia_custom_questions_v1",
+      LEADERBOARD_KEY: "robotunia_leaderboard_v1",
+      FIREBASE_URL_KEY: "robotunia_firebase_url",
+      DEFAULT_FIREBASE_URL: "https://ai-game-1ed6b-default-rtdb.firebaseio.com",
+
+      getFirebaseUrl() {
+        return localStorage.getItem(this.FIREBASE_URL_KEY) || this.DEFAULT_FIREBASE_URL;
+      },
+
+      setFirebaseUrl(url) {
+        const clean = url.trim().replace(/\/$/, "");
+        localStorage.setItem(this.FIREBASE_URL_KEY, clean);
+        return clean;
+      },
+
+      loadPlayerState() {
+        try {
+          const raw = localStorage.getItem(this.STORAGE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      },
+
+      savePlayerState(state) {
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(state));
+        this.syncLeaderboard(state);
+      },
+
+      resetPlayerState() {
+        localStorage.removeItem(this.STORAGE_KEY);
+      },
+
+      getAllQuestions() {
+        let custom = [];
+        try {
+          const raw = localStorage.getItem(this.QUESTIONS_KEY);
+          if (raw) custom = JSON.parse(raw);
+        } catch (e) {}
+        return [...DEFAULT_QUESTIONS, ...custom];
+      },
+
+      addCustomQuestions(newItems) {
+        let custom = [];
+        try {
+          const raw = localStorage.getItem(this.QUESTIONS_KEY);
+          if (raw) custom = JSON.parse(raw);
+        } catch (e) {}
+        const updated = [...custom, ...newItems];
+        localStorage.setItem(this.QUESTIONS_KEY, JSON.stringify(updated));
+
+        const fbUrl = this.getFirebaseUrl();
+        if (fbUrl) {
+          fetch(`${fbUrl}/customQuestions.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(updated)
+          }).catch(() => {});
+        }
+        return this.getAllQuestions();
+      },
+
+      async fetchRemoteQuestions() {
+        const fbUrl = this.getFirebaseUrl();
+        if (!fbUrl) return this.getAllQuestions();
+        try {
+          const res = await fetch(`${fbUrl}/customQuestions.json`);
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            localStorage.setItem(this.QUESTIONS_KEY, JSON.stringify(data));
+          }
+        } catch (e) {}
+        return this.getAllQuestions();
+      },
+
+      async syncLeaderboard(state) {
+        if (!state || !state.playerName) return;
+        const record = {
+          name: state.playerName,
+          grade: state.playerGrade || "7-9",
+          score: state.score || 0,
+          correctCount: state.correctCount || 0,
+          totalAnswered: state.totalAnswered || 0,
+          builtCount: state.builtIndices ? state.builtIndices.length : 0,
+          updatedAt: new Date().toLocaleString("ka-GE")
+        };
+
+        let list = [];
+        try {
+          list = JSON.parse(localStorage.getItem(this.LEADERBOARD_KEY) || "[]");
+        } catch (e) {}
+        const idx = list.findIndex(x => x.name === record.name);
+        if (idx >= 0) list[idx] = record;
+        else list.push(record);
+        localStorage.setItem(this.LEADERBOARD_KEY, JSON.stringify(list));
+
+        const fbUrl = this.getFirebaseUrl();
+        if (fbUrl) {
+          const safeKey = record.name.replace(/[.#$\[\]\/]/g, "_");
+          fetch(`${fbUrl}/leaderboard/${encodeURIComponent(safeKey)}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(record)
+          }).catch(() => {});
+        }
+      },
+
+      async getLeaderboard() {
+        const fbUrl = this.getFirebaseUrl();
+        if (fbUrl) {
+          try {
+            const res = await fetch(`${fbUrl}/leaderboard.json`);
+            const data = await res.json();
+            if (data && typeof data === "object") {
+              return Object.values(data).sort((a, b) => b.score - a.score);
+            }
+          } catch (e) {}
+        }
+        try {
+          const local = JSON.parse(localStorage.getItem(this.LEADERBOARD_KEY) || "[]");
+          return local.sort((a, b) => b.score - a.score);
+        } catch (e) {
+          return [];
+        }
+      }
+    };
+
+    // ============================================================================
+    // 3. ხმოვანი სინთეზატორი (Web Audio)
+    // ============================================================================
+    const SoundFX = {
+      enabled: true,
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+      },
+      play(type) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        const now = this.ctx.currentTime;
+
+        if (type === "correct") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === "build") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(300, now);
+          osc.frequency.exponentialRampToValueAtTime(720, now + 0.25);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        } else if (type === "alarm") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.setValueAtTime(140, now + 0.15);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        } else if (type === "destroy") {
+          osc.type = "square";
+          osc.frequency.setValueAtTime(120, now);
+          osc.frequency.exponentialRampToValueAtTime(45, now + 0.35);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.start(now);
+          osc.stop(now + 0.38);
+        } else if (type === "crystal") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.setValueAtTime(1174.66, now + 0.07);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        }
+      }
+    };
+
+    // ============================================================================
+    // 4. თამაშის მდგომარეობა და 3D ძრავა (Three.js)
+    // ============================================================================
+    const GameState = {
+      playerName: "",
+      playerGrade: "7-9",
+      score: 0,
+      crystals: 20,
+      correctCount: 0,
+      totalAnswered: 0,
+      answeredIds: [],
+      builtIndices: [],
+      upgrades: { speed: 1, shield: 0, drones: 0 },
+      isPaused: true
+    };
+
+    let scene, camera, renderer, clock;
+    let playerGroup, leftArm, rightArm, leftLeg, rightLeg, playerJetpackFlame, playerAntennaOrb;
+    let playerPos = new THREE.Vector3(0, 0.3, 4);
+    let playerVelY = 0;
+    let isGrounded = true;
+    let camYaw = 0;
+    let isRightDragging = false;
+    let lastMouseX = 0;
+
+    const keys = {};
+    const islands = [];
+    const buildSlots = [];
+    const terminals = [];
+    const collectibles = [];
+    const evilBots = [];
+    const friendlyDrones = [];
+    const particles = [];
+
+    let activeTerminal = null;
+    let currentQuestion = null;
+
+    const ISLAND_CONFIGS = [
+      { id: 1, name: "კიბერ-ჰიგიენის ბაზა", x: 0, z: 0, size: 26, color: 0x10b981, bridgeDir: "east" },
+      { id: 2, name: "პრომპტების ველი", x: 38, z: 0, size: 26, color: 0x0ea5e9, bridgeDir: "north" },
+      { id: 3, name: "Deepfake ლაბირინთი", x: 38, z: -38, size: 26, color: 0x8b5cf6, bridgeDir: "west" },
+      { id: 4, name: "AI მთავარი ციტადელი", x: 0, z: -38, size: 28, color: 0xf59e0b, bridgeDir: null }
+    ];
+
+    function initThree() {
+      if (typeof THREE === "undefined") {
+        alert("3D ბიბლიოთეკის (Three.js) ჩატვირთვა ვერ მოხერხდა. შეამოწმეთ ინტერნეტ-კავშირი.");
+        return;
+      }
+      const container = document.getElementById("game-container");
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070d1f);
+      scene.fog = new THREE.FogExp2(0x070d1f, 0.008);
+
+      camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 350);
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      clock = new THREE.Clock();
+
+      const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x1e293b, 0.95);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      dirLight.position.set(30, 55, 25);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 1;
+      dirLight.shadow.camera.far = 160;
+      const d = 65;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      scene.add(dirLight);
+
+      buildWorld();
+      createPlayerAvatar();
+      spawnCollectibles();
+
+      window.addEventListener("resize", onWindowResize);
+      animate();
+    }
+
+    function buildWorld() {
+      const starGeo = new THREE.BufferGeometry();
+      const starVerts = [];
+      for (let i = 0; i < 950; i++) {
+        starVerts.push((Math.random() - 0.5) * 320, Math.random() * 120 + 15, (Math.random() - 0.5) * 320);
+      }
+      starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starVerts, 3));
+      const starMat = new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.65 });
+      scene.add(new THREE.Points(starGeo, starMat));
+
+      let slotIndex = 0;
+
+      ISLAND_CONFIGS.forEach((cfg) => {
+        const baseGeo = new THREE.BoxGeometry(cfg.size, 3, cfg.size);
+        const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
+        const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+        baseMesh.position.set(cfg.x, -1.5, cfg.z);
+        baseMesh.receiveShadow = true;
+        scene.add(baseMesh);
+
+        const topGeo = new THREE.BoxGeometry(cfg.size - 0.6, 0.4, cfg.size - 0.6);
+        const topMat = new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.6 });
+        const topMesh = new THREE.Mesh(topGeo, topMat);
+        topMesh.position.set(cfg.x, 0.1, cfg.z);
+        topMesh.receiveShadow = true;
+        scene.add(topMesh);
+
+        islands.push({ ...cfg, mesh: baseMesh });
+
+        const termOffsets = [
+          { dx: -5, dz: -4 },
+          { dx: 5, dz: 4 }
+        ];
+        termOffsets.forEach((off, idx) => {
+          createTerminal(cfg.x + off.dx, cfg.z + off.dz, cfg.id, `${cfg.name} • ტერმინალი #${idx + 1}`);
+        });
+
+        const structures = [
+          { type: "wall", dx: -9, dz: 9, w: 6, h: 3.2, d: 1.2, label: "დამცავი კედელი" },
+          { type: "wall", dx: 9, dz: -9, w: 6, h: 3.2, d: 1.2, label: "კიბერ-ბარიერი" },
+          { type: "tower", dx: -9, dz: -9, w: 2.8, h: 6.5, d: 2.8, label: "ლაზერული კოშკი" },
+          { type: "tower", dx: 9, dz: 9, w: 2.8, h: 6.5, d: 2.8, label: "AI რადარი" },
+          { type: "core", dx: 0, dz: 0, w: 4.2, h: 5.5, d: 4.2, label: "ცოდნის ბირთვი" },
+          { type: "bridge", dx: 0, dz: 0, w: 4, h: 0.6, d: 12, label: "ენერგო-ხიდი", bridgeDir: cfg.bridgeDir }
+        ];
+
+        structures.forEach((st) => {
+          let wx = cfg.x + st.dx;
+          let wz = cfg.z + st.dz;
+          let w = st.w, d = st.d;
+
+          if (st.type === "bridge") {
+            if (st.bridgeDir === "east") { wx = cfg.x + 19; wz = cfg.z; w = 12; d = 4.2; }
+            else if (st.bridgeDir === "north") { wx = cfg.x; wz = cfg.z - 19; w = 4.2; d = 12; }
+            else if (st.bridgeDir === "west") { wx = cfg.x - 19; wz = cfg.z; w = 12; d = 4.2; }
+            else {
+              wx = cfg.x; wz = cfg.z; w = 6; st.h = 9; d = 6; st.label = "AI მთავარი ციტადელი";
+            }
+          }
+
+          const ghostGeo = new THREE.BoxGeometry(w, st.h, d);
+          const ghostMat = new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.35
+          });
+          const ghostMesh = new THREE.Mesh(ghostGeo, ghostMat);
+          ghostMesh.position.set(wx, st.h / 2 + 0.3, wz);
+          scene.add(ghostMesh);
+
+          const solidMat = new THREE.MeshStandardMaterial({
+            color: st.type === "bridge" ? 0x38bdf8 : (st.type === "core" ? 0xfacc15 : 0xe2e8f0),
+            metalness: 0.35,
+            roughness: 0.3,
+            emissive: st.type === "bridge" ? 0x0284c7 : 0x000000,
+            emissiveIntensity: st.type === "bridge" ? 0.35 : 0
+          });
+          const solidMesh = new THREE.Mesh(ghostGeo, solidMat);
+          solidMesh.position.set(wx, st.h / 2 + 0.3, wz);
+          solidMesh.castShadow = true;
+          solidMesh.receiveShadow = true;
+          solidMesh.visible = false;
+          scene.add(solidMesh);
+
+          buildSlots.push({
+            index: slotIndex++,
+            islandId: cfg.id,
+            type: st.type,
+            label: st.label,
+            x: wx,
+            z: wz,
+            w, h: st.h, d,
+            ghostMesh,
+            solidMesh,
+            built: false
+          });
+        });
+      });
+    }
+
+    function createTerminal(x, z, islandId, title) {
+      const group = new THREE.Group();
+      group.position.set(x, 0.3, z);
+
+      const stand = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 1.8, 1.4),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 })
+      );
+      stand.position.y = 0.9;
+      stand.castShadow = true;
+      group.add(stand);
+
+      const screen = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 1.1, 0.3),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.95 })
+      );
+      screen.position.set(0, 2.2, 0);
+      screen.rotation.x = -0.25;
+      group.add(screen);
+
+      const holo = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.45),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.85 })
+      );
+      holo.position.y = 3.4;
+      group.add(holo);
+
+      scene.add(group);
+      terminals.push({ group, holo, x, z, islandId, title });
+    }
+
+    // ============================================================================
+    // 5. ნამდვილი მექანიკური 3D კეთილი რობოტუნია (დეტალური კორპუსით, სახსრებით, სენსორებით)
+    // ============================================================================
+    function createPlayerAvatar() {
+      playerGroup = new THREE.Group();
+
+      const armorBlue = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.55, roughness: 0.25 });
+      const armorWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.3, roughness: 0.2 });
+      const jointDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.35 });
+      const neonCyan = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.1 });
+      const neonGold = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.9 });
+
+      // წელის მექანიკური სახსარი
+      const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.42, 0.32, 12), jointDark);
+      pelvis.position.y = 0.95;
+      playerGroup.add(pelvis);
+
+      // მკერდის ჯავშანი (Torso) + მანათობელი AI ბირთვი
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.15, 0.78), armorBlue);
+      torso.position.y = 1.65;
+      torso.castShadow = true;
+      playerGroup.add(torso);
+
+      const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.75, 0.14), armorWhite);
+      chestPlate.position.set(0, 1.7, 0.4);
+      playerGroup.add(chestPlate);
+
+      const coreReactor = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 16), neonCyan);
+      coreReactor.rotation.x = Math.PI / 2;
+      coreReactor.position.set(0, 1.72, 0.46);
+      playerGroup.add(coreReactor);
+
+      // ზურგის Jetpack (რეაქტიული ძრავა)
+      const jetpack = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.85, 0.35), jointDark);
+      jetpack.position.set(0, 1.7, -0.52);
+      playerGroup.add(jetpack);
+
+      const thrusterL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.3, 12), armorWhite);
+      thrusterL.position.set(-0.22, 1.25, -0.52);
+      playerGroup.add(thrusterL);
+
+      const thrusterR = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.3, 12), armorWhite);
+      thrusterR.position.set(0.22, 1.25, -0.52);
+      playerGroup.add(thrusterR);
+
+      playerJetpackFlame = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.55, 10), neonGold);
+      playerJetpackFlame.rotation.x = Math.PI;
+      playerJetpackFlame.position.set(0, 0.92, -0.52);
+      playerGroup.add(playerJetpackFlame);
+
+      // კისერი და რობოტის თავი (ჩაფხუტით, ციფრული თვალებით, ყურის სენსორებით და ანტენით)
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.22, 12), jointDark);
+      neck.position.y = 2.3;
+      playerGroup.add(neck);
+
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 2.75;
+
+      const headBox = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.85, 0.95), armorWhite);
+      headBox.castShadow = true;
+      headGroup.add(headBox);
+
+      // მუქი ციფრული ეკრანი სახეზე
+      const faceScreen = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.46, 0.08), jointDark);
+      faceScreen.position.set(0, 0.02, 0.46);
+      headGroup.add(faceScreen);
+
+      // ორი მანათობელი რობოტის თვალი
+      const eyeL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 16), neonCyan);
+      eyeL.rotation.x = Math.PI / 2;
+      eyeL.position.set(-0.22, 0.05, 0.5);
+      headGroup.add(eyeL);
+
+      const eyeR = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 16), neonCyan);
+      eyeR.rotation.x = Math.PI / 2;
+      eyeR.position.set(0.22, 0.05, 0.5);
+      headGroup.add(eyeR);
+
+      // გვერდითი ყურის სენსორები
+      const earL = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.16, 12), armorBlue);
+      earL.rotation.z = Math.PI / 2;
+      earL.position.set(-0.58, 0.02, 0);
+      headGroup.add(earL);
+
+      const earR = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.16, 12), armorBlue);
+      earR.rotation.z = Math.PI / 2;
+      earR.position.set(0.58, 0.02, 0);
+      headGroup.add(earR);
+
+      // ზედა ანტენა
+      const antennaRod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.45, 8), jointDark);
+      antennaRod.position.set(0, 0.62, 0);
+      headGroup.add(antennaRod);
+
+      playerAntennaOrb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), neonCyan);
+      playerAntennaOrb.position.set(0, 0.88, 0);
+      headGroup.add(playerAntennaOrb);
+
+      playerGroup.add(headGroup);
+
+      // მექანიკური ხელები (მხრის სფერო + მკლავი + მანიპულატორი მარწუხი)
+      function buildRobotArm(side) {
+        const armGrp = new THREE.Group();
+        armGrp.position.set(side * 0.82, 2.05, 0);
+
+        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), jointDark);
+        armGrp.add(shoulder);
+
+        const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.14, 0.55, 10), armorWhite);
+        upperArm.position.y = -0.35;
+        armGrp.add(upperArm);
+
+        const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), armorBlue);
+        elbow.position.y = -0.65;
+        armGrp.add(elbow);
+
+        const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.45, 0.26), jointDark);
+        forearm.position.y = -0.92;
+        armGrp.add(forearm);
+
+        const claw = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 8, 12, Math.PI * 1.4), neonCyan);
+        claw.position.y = -1.2;
+        claw.rotation.z = Math.PI * 0.8;
+        armGrp.add(claw);
+
+        return armGrp;
+      }
+
+      leftArm = buildRobotArm(-1);
+      rightArm = buildRobotArm(1);
+      playerGroup.add(leftArm);
+      playerGroup.add(rightArm);
+
+      // მექანიკური ფეხები (მუხლი + მძიმე რობოტის ტერფი)
+      function buildRobotLeg(side) {
+        const legGrp = new THREE.Group();
+        legGrp.position.set(side * 0.32, 0.85, 0);
+
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.45, 10), armorWhite);
+        thigh.position.y = -0.22;
+        legGrp.add(thigh);
+
+        const knee = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.3), armorBlue);
+        knee.position.y = -0.45;
+        legGrp.add(knee);
+
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.25, 0.52), jointDark);
+        foot.position.set(0, -0.72, 0.08);
+        legGrp.add(foot);
+
+        return legGrp;
+      }
+
+      leftLeg = buildRobotLeg(-1);
+      rightLeg = buildRobotLeg(1);
+      playerGroup.add(leftLeg);
+      playerGroup.add(rightLeg);
+
+      playerGroup.position.copy(playerPos);
+      scene.add(playerGroup);
+    }
+
+    // ============================================================================
+    // 6. დამალული კრისტალები
+    // ============================================================================
+    function spawnCollectibles() {
+      ISLAND_CONFIGS.forEach((cfg) => {
+        for (let i = 0; i < 4; i++) {
+          const angle = (Math.PI / 2) * i + 0.5;
+          const cx = cfg.x + Math.cos(angle) * 10.5;
+          const cz = cfg.z + Math.sin(angle) * 10.5;
+          const mesh = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.55),
+            new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x9333ea, emissiveIntensity: 0.8 })
+          );
+          mesh.position.set(cx, 1.3, cz);
+          scene.add(mesh);
+          collectibles.push({ mesh, x: cx, z: cz, active: true, respawnTimer: 0 });
+        }
+      });
+    }
+
+    // ============================================================================
+    // 7. ნამდვილი მექანიკური ბოროტი ვირუს-რობოტი (საბრძოლო ბორბლებით/ფეხებით, ლაზერული მარწუხებითა და რქა-ანტენებით)
+    // ============================================================================
+    function spawnEvilBotAttack() {
+      const builtTargets = buildSlots.filter(s => s.built);
+      const currentIsland = getCurrentIsland();
+      const spawnX = currentIsland.x + (Math.random() > 0.5 ? 11 : -11);
+      const spawnZ = currentIsland.z + (Math.random() > 0.5 ? 11 : -11);
+
+      const botGroup = new THREE.Group();
+
+      const darkArmor = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.75, roughness: 0.3 });
+      const crimsonMetal = new THREE.MeshStandardMaterial({ color: 0x991b1b, metalness: 0.6, roughness: 0.35 });
+      const laserRed = new THREE.MeshStandardMaterial({ color: 0xff1e1e, emissive: 0xff0000, emissiveIntensity: 1.6 });
+
+      // ქვედა მუხლუხა / რობოტის შასი
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 1.4), darkArmor);
+      chassis.position.y = 0.25;
+      botGroup.add(chassis);
+
+      // 4 მექანიკური ბორბალი გვერდებზე
+      [-0.82, 0.82].forEach(wx => {
+        [-0.45, 0.45].forEach(wz => {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.18, 12), crimsonMetal);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(wx, 0.28, wz);
+          botGroup.add(wheel);
+        });
+      });
+
+      // მძიმე დაჯავშნული კორპუსი
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.2, 1.05), crimsonMetal);
+      torso.position.y = 1.15;
+      torso.castShadow = true;
+      botGroup.add(torso);
+
+      // მკერდზე მანათობელი ვირუსის ბირთვი
+      const virusCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), laserRed);
+      virusCore.position.set(0, 1.2, 0.55);
+      botGroup.add(virusCore);
+
+      // ბოროტი რობოტის თავი (მუქი ჩაფხუტი, გაბრაზებული წითელი ვისორი და 2 რქა-ანტენა)
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.85, 0.95), darkArmor);
+      head.position.y = 2.25;
+      botGroup.add(head);
+
+      const angryVisor = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.22, 0.1), laserRed);
+      angryVisor.position.set(0, 2.3, 0.48);
+      botGroup.add(angryVisor);
+
+      [-0.36, 0.36].forEach(hx => {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.55, 8), crimsonMetal);
+        horn.position.set(hx, 2.9, 0);
+        horn.rotation.z = hx < 0 ? 0.25 : -0.25;
+        botGroup.add(horn);
+      });
+
+      // მექანიკური საბრძოლო მკლავები ბურღებით/ხერხებით
+      const sawL = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 12), laserRed);
+      sawL.rotation.z = Math.PI / 2;
+      sawL.position.set(-0.95, 1.2, 0.45);
+      botGroup.add(sawL);
+
+      const sawR = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 12), laserRed);
+      sawR.rotation.z = Math.PI / 2;
+      sawR.position.set(0.95, 1.2, 0.45);
+      botGroup.add(sawR);
+
+      botGroup.position.set(spawnX, 0.3, spawnZ);
+      scene.add(botGroup);
+
+      const targetSlot = builtTargets.length > 0
+        ? builtTargets[Math.floor(Math.random() * builtTargets.length)]
+        : null;
+
+      evilBots.push({
+        mesh: botGroup,
+        sawL,
+        sawR,
+        targetSlot,
+        speed: Math.max(2.5, 4.2 - GameState.upgrades.shield * 0.6)
+      });
+
+      SoundFX.play("alarm");
+      showAlert("⚠️ განგაში! მცდარმა პასუხმა ბოროტი ვირუს-რობოტი გააჩინა! მიირბინე და შეეჯახე მას!", "danger");
+      updateObjectiveText();
+    }
+
+    function spawnParticles(x, y, z, colorHex, count = 18) {
+      for (let i = 0; i < count; i++) {
+        const p = new THREE.Mesh(
+          new THREE.BoxGeometry(0.35, 0.35, 0.35),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        p.position.set(x, y, z);
+        scene.add(p);
+        particles.push({
+          mesh: p,
+          vx: (Math.random() - 0.5) * 9,
+          vy: Math.random() * 7 + 2,
+          vz: (Math.random() - 0.5) * 9,
+          life: 1.0
+        });
+      }
+    }
+
+    // ============================================================================
+    // 8. მშენებლობა, მაღაზია და ქვიზები
+    // ============================================================================
+    function buildNextStructure(free = false) {
+      const cost = 10;
+      if (!free && GameState.crystals < cost) {
+        showAlert("💎 არ გაქვს საკმარისი კრისტალი! უპასუხე ტერმინალის კითხვებს (საჭიროა 10 💎).", "danger");
+        return false;
+      }
+
+      const nextSlot = buildSlots.find(s => !s.built);
+      if (!nextSlot) {
+        showAlert("🏆 გილოცავ! ოთხივე კუნძული სრულად აშენებულია! შეგიძლია გააგრძელო ქულების დაგროვება.", "success");
+        return false;
+      }
+
+      if (!free) GameState.crystals -= cost;
+      nextSlot.built = true;
+      nextSlot.solidMesh.visible = true;
+      nextSlot.ghostMesh.visible = false;
+
+      if (!GameState.builtIndices.includes(nextSlot.index)) {
+        GameState.builtIndices.push(nextSlot.index);
+      }
+
+      SoundFX.play("build");
+      spawnParticles(nextSlot.x, 2, nextSlot.z, 0x38bdf8, 22);
+      showAlert(`🏗️ აშენდა: ${nextSlot.label} (კუნძული #${nextSlot.islandId})!`, "success");
+
+      saveAndRefreshUI();
+      return true;
+    }
+
+    function applySavedBuildings() {
+      buildSlots.forEach(s => {
+        const isBuilt = GameState.builtIndices.includes(s.index);
+        s.built = isBuilt;
+        s.solidMesh.visible = isBuilt;
+        s.ghostMesh.visible = !isBuilt;
+      });
+      updateFriendlyDrones();
+    }
+
+    function updateFriendlyDrones() {
+      while (friendlyDrones.length < GameState.upgrades.drones) {
+        const droneGroup = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.SphereGeometry(0.4, 12, 12),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9 })
+        );
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.62, 0.06, 8, 16),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.8 })
+        );
+        ring.rotation.x = Math.PI / 2;
+        droneGroup.add(body);
+        droneGroup.add(ring);
+        scene.add(droneGroup);
+        friendlyDrones.push({ mesh: droneGroup, angle: friendlyDrones.length * 2.1 });
+      }
+    }
+
+    function openTerminalQuiz(terminal) {
+      GameState.isPaused = true;
+      const allQuestions = StorageManager.getAllQuestions();
+      let pool = allQuestions.filter(q => q.island === terminal.islandId && !GameState.answeredIds.includes(q.id));
+      if (pool.length === 0) {
+        pool = allQuestions.filter(q => !GameState.answeredIds.includes(q.id));
+      }
+      if (pool.length === 0) {
+        GameState.answeredIds = [];
+        pool = allQuestions;
+      }
+
+      currentQuestion = pool[Math.floor(Math.random() * pool.length)];
+
+      document.getElementById("quiz-category").textContent = currentQuestion.category || "AI & კიბერუსაფრთხოება";
+      document.getElementById("quiz-difficulty").textContent = `კუნძული #${currentQuestion.island || 1}`;
+      document.getElementById("quiz-question").textContent = currentQuestion.question;
+      document.getElementById("quiz-pool-info").textContent = `დარჩენილი ახალი კითხვები ბაზაში: ${pool.length}`;
+
+      const optContainer = document.getElementById("quiz-options");
+      optContainer.innerHTML = "";
+      const feedback = document.getElementById("quiz-feedback");
+      feedback.classList.add("hidden");
+      document.getElementById("btn-next-question").classList.add("hidden");
+
+      currentQuestion.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = `${["A", "B", "C", "D"][idx]}. ${optText}`;
+        btn.onclick = () => handleAnswer(idx, btn);
+        optContainer.appendChild(btn);
+      });
+
+      document.getElementById("quiz-modal").classList.add("active");
+    }
+
+    function handleAnswer(selectedIdx, clickedBtn) {
+      const buttons = document.querySelectorAll(".option-btn");
+      buttons.forEach(b => b.disabled = true);
+
+      const isCorrect = selectedIdx === currentQuestion.correct;
+      const feedback = document.getElementById("quiz-feedback");
+      feedback.classList.remove("hidden", "ok", "err");
+
+      GameState.totalAnswered++;
+
+      if (isCorrect) {
+        clickedBtn.classList.add("correct");
+        SoundFX.play("correct");
+        GameState.correctCount++;
+        GameState.score += 100;
+        GameState.crystals += 15;
+        if (!GameState.answeredIds.includes(currentQuestion.id)) {
+          GameState.answeredIds.push(currentQuestion.id);
+        }
+
+        feedback.classList.add("ok");
+        feedback.innerHTML = `✅ <b>სწორია! +15 💎 კრისტალი და +100 ქულა!</b><br>${currentQuestion.explanation || ""}`;
+        showAlert("💎 შესანიშნავია! დააჭირე „🔨 აშენება (10 💎)“ ქალაქის ასაშენებლად!", "success");
+      } else {
+        clickedBtn.classList.add("wrong");
+        if (buttons[currentQuestion.correct]) {
+          buttons[currentQuestion.correct].classList.add("correct");
+        }
+        feedback.classList.add("err");
+        feedback.innerHTML = `❌ <b>მცდარია! ვირუს-რობოტმა იერიში დაიწყო!</b><br>${currentQuestion.explanation || ""}`;
+
+        setTimeout(() => {
+          spawnEvilBotAttack();
+        }, 400);
+      }
+
+      document.getElementById("btn-next-question").classList.remove("hidden");
+      saveAndRefreshUI();
+    }
+
+    const SHOP_CATALOG = [
+      {
+        id: "speed",
+        title: "⚡ ტურბო ძრავა",
+        desc: "ზრდის შენი რობოტუნიას სირბილის სიჩქარეს კუნძულებზე.",
+        cost: 25,
+        max: 4,
+        getLevel: () => GameState.upgrades.speed,
+        apply: () => { GameState.upgrades.speed++; }
+      },
+      {
+        id: "shield",
+        title: "🛡️ კიბერ-ფარი",
+        desc: "ანელებს ბოროტ ვირუს-რობოტებს, რომ ვერ მოასწრონ კედლების დანგრევა.",
+        cost: 30,
+        max: 3,
+        getLevel: () => GameState.upgrades.shield,
+        apply: () => { GameState.upgrades.shield++; }
+      },
+      {
+        id: "drones",
+        title: "🛸 მცველი დრონი",
+        desc: "უშვებს კეთილ მცველ დრონს, რომელიც ავტომატურად ანადგურებს ბოროტ რობოტებს!",
+        cost: 40,
+        max: 3,
+        getLevel: () => GameState.upgrades.drones,
+        apply: () => { GameState.upgrades.drones++; updateFriendlyDrones(); }
+      }
+    ];
+
+    function renderShop() {
+      const grid = document.getElementById("shop-items");
+      grid.innerHTML = "";
+      SHOP_CATALOG.forEach(item => {
+        const lvl = item.getLevel();
+        const isMax = lvl >= item.max;
+        const card = document.createElement("div");
+        card.className = "shop-item";
+        card.innerHTML = `
+          <div>
+            <h4>${item.title} (დონე ${lvl}/${item.max})</h4>
+            <p>${item.desc}</p>
+          </div>
+          <button class="btn ${isMax ? "ghost-btn" : "primary-btn"}" ${isMax ? "disabled" : ""}>
+            ${isMax ? "მაქსიმალური დონე" : `გაუმჯობესება (${item.cost} 💎)`}
+          </button>
+        `;
+        const btn = card.querySelector("button");
+        if (!isMax) {
+          btn.onclick = () => {
+            if (GameState.crystals < item.cost) {
+              showAlert("💎 არ გაქვს საკმარისი კრისტალი!", "danger");
+              return;
+            }
+            GameState.crystals -= item.cost;
+            item.apply();
+            SoundFX.play("build");
+            saveAndRefreshUI();
+            renderShop();
+          };
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    // ============================================================================
+    // 9. მოძრაობა, ფიზიკა და ანიმაცია
+    // ============================================================================
+    function getCurrentIsland() {
+      let closest = ISLAND_CONFIGS[0];
+      let minD = Infinity;
+      ISLAND_CONFIGS.forEach(cfg => {
+        const d = Math.hypot(playerPos.x - cfg.x, playerPos.z - cfg.z);
+        if (d < minD) { minD = d; closest = cfg; }
+      });
+      return closest;
+    }
+
+    function isPositionWalkable(x, z) {
+      for (const cfg of ISLAND_CONFIGS) {
+        const half = cfg.size / 2 - 0.6;
+        if (Math.abs(x - cfg.x) <= half && Math.abs(z - cfg.z) <= half) {
+          return true;
+        }
+      }
+      for (const slot of buildSlots) {
+        if (slot.type === "bridge" && slot.built && slot.bridgeDir) {
+          if (Math.abs(x - slot.x) <= slot.w / 2 + 0.5 && Math.abs(z - slot.z) <= slot.d / 2 + 0.5) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      terminals.forEach((t, i) => {
+        t.holo.rotation.y += dt * 2;
+        t.holo.position.y = 3.4 + Math.sin(elapsed * 3 + i) * 0.2;
+      });
+
+      collectibles.forEach((c, i) => {
+        if (c.active) {
+          c.mesh.rotation.y += dt * 2.5;
+          c.mesh.position.y = 1.2 + Math.sin(elapsed * 3 + i) * 0.2;
+        } else {
+          c.respawnTimer -= dt;
+          if (c.respawnTimer <= 0) {
+            c.active = true;
+            c.mesh.visible = true;
+          }
+        }
+      });
+
+      if (playerAntennaOrb) {
+        playerAntennaOrb.scale.setScalar(1 + Math.sin(elapsed * 6) * 0.15);
+      }
+
+      if (!GameState.isPaused && playerGroup) {
+        updatePlayerMovement(dt, elapsed);
+        updateEvilBots(dt);
+        updateDronesAndCombat(dt, elapsed);
+      }
+
+      updateParticles(dt);
+
+      if (playerGroup) {
+        const camDist = 11;
+        const camHeight = 7.5;
+        const targetCamX = playerPos.x + Math.sin(camYaw) * camDist;
+        const targetCamZ = playerPos.z + Math.cos(camYaw) * camDist;
+        camera.position.lerp(new THREE.Vector3(targetCamX, playerPos.y + camHeight, targetCamZ), 0.12);
+        camera.lookAt(playerPos.x, playerPos.y + 1.8, playerPos.z);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    function updatePlayerMovement(dt, elapsed) {
+      let moveForward = 0;
+      let moveRight = 0;
+      if (keys["KeyW"] || keys["ArrowUp"]) moveForward -= 1;
+      if (keys["KeyS"] || keys["ArrowDown"]) moveForward += 1;
+      if (keys["KeyA"] || keys["ArrowLeft"]) moveRight -= 1;
+      if (keys["KeyD"] || keys["ArrowRight"]) moveRight += 1;
+
+      const speed = 7.5 + (GameState.upgrades.speed - 1) * 2.2;
+      const isMoving = moveForward !== 0 || moveRight !== 0;
+
+      if (isMoving) {
+        const angle = Math.atan2(moveRight, moveForward) + camYaw;
+        const dx = Math.sin(angle) * speed * dt;
+        const dz = Math.cos(angle) * speed * dt;
+
+        const nextX = playerPos.x + dx;
+        const nextZ = playerPos.z + dz;
+
+        if (isPositionWalkable(nextX, playerPos.z)) playerPos.x = nextX;
+        if (isPositionWalkable(playerPos.x, nextZ)) playerPos.z = nextZ;
+
+        playerGroup.rotation.y = angle;
+
+        const swing = Math.sin(elapsed * 14) * 0.65;
+        leftLeg.rotation.x = swing;
+        rightLeg.rotation.x = -swing;
+        leftArm.rotation.x = -swing;
+        rightArm.rotation.x = swing;
+        if (playerJetpackFlame) playerJetpackFlame.scale.setScalar(1.15);
+      } else {
+        leftLeg.rotation.x = 0;
+        rightLeg.rotation.x = 0;
+        leftArm.rotation.x = 0;
+        rightArm.rotation.x = 0;
+        if (playerJetpackFlame) playerJetpackFlame.scale.setScalar(0.65);
+      }
+
+      if (keys["Space"] && isGrounded) {
+        playerVelY = 9.5;
+        isGrounded = false;
+      }
+      playerPos.y += playerVelY * dt;
+      if (playerPos.y > 0.3) {
+        playerVelY -= 24 * dt;
+        if (playerJetpackFlame) playerJetpackFlame.scale.setScalar(1.6);
+      } else {
+        playerPos.y = 0.3;
+        playerVelY = 0;
+        isGrounded = true;
+      }
+
+      playerGroup.position.copy(playerPos);
+
+      collectibles.forEach(c => {
+        if (c.active && Math.hypot(playerPos.x - c.x, playerPos.z - c.z) < 1.8) {
+          c.active = false;
+          c.mesh.visible = false;
+          c.respawnTimer = 25;
+          GameState.crystals += 5;
+          GameState.score += 25;
+          SoundFX.play("crystal");
+          spawnParticles(c.x, 1.5, c.z, 0xc084fc, 10);
+          saveAndRefreshUI();
+        }
+      });
+
+      activeTerminal = null;
+      for (const t of terminals) {
+        if (Math.hypot(playerPos.x - t.x, playerPos.z - t.z) < 3.2) {
+          activeTerminal = t;
+          break;
+        }
+      }
+      const promptEl = document.getElementById("interact-prompt");
+      if (activeTerminal) promptEl.classList.remove("hidden");
+      else promptEl.classList.add("hidden");
+
+      const cur = getCurrentIsland();
+      document.getElementById("hud-island").textContent = `${cur.id} / 4 (${cur.name})`;
+    }
+
+    function updateEvilBots(dt) {
+      for (let i = evilBots.length - 1; i >= 0; i--) {
+        const bot = evilBots[i];
+        bot.sawL.rotation.x += dt * 15;
+        bot.sawR.rotation.x -= dt * 15;
+
+        const targetX = bot.targetSlot && bot.targetSlot.built ? bot.targetSlot.x : playerPos.x;
+        const targetZ = bot.targetSlot && bot.targetSlot.built ? bot.targetSlot.z : playerPos.z;
+
+        const dx = targetX - bot.mesh.position.x;
+        const dz = targetZ - bot.mesh.position.z;
+        const dist = Math.hypot(dx, dz);
+
+        if (dist > 1.6) {
+          bot.mesh.position.x += (dx / dist) * bot.speed * dt;
+          bot.mesh.position.z += (dz / dist) * bot.speed * dt;
+          bot.mesh.rotation.y = Math.atan2(dx, dz);
+        } else {
+          if (bot.targetSlot && bot.targetSlot.built) {
+            bot.targetSlot.built = false;
+            bot.targetSlot.solidMesh.visible = false;
+            bot.targetSlot.ghostMesh.visible = true;
+            GameState.builtIndices = GameState.builtIndices.filter(idx => idx !== bot.targetSlot.index);
+            SoundFX.play("destroy");
+            spawnParticles(bot.targetSlot.x, 2, bot.targetSlot.z, 0xef4444, 28);
+            showAlert(`💥 ვირუს-რობოტმა დაანგრია: ${bot.targetSlot.label}! აღადგინე სწორი პასუხებით!`, "danger");
+            saveAndRefreshUI();
+          }
+          scene.remove(bot.mesh);
+          evilBots.splice(i, 1);
+          updateObjectiveText();
+          continue;
+        }
+
+        if (Math.hypot(playerPos.x - bot.mesh.position.x, playerPos.z - bot.mesh.position.z) < 2.1) {
+          SoundFX.play("correct");
+          spawnParticles(bot.mesh.position.x, 1.5, bot.mesh.position.z, 0xfacc15, 20);
+          showAlert("🛡️ შენ დაამარცხე ვირუს-რობოტი და გადაარჩინე ნაგებობა! (+50 ქულა)", "success");
+          GameState.score += 50;
+          scene.remove(bot.mesh);
+          evilBots.splice(i, 1);
+          saveAndRefreshUI();
+        }
+      }
+    }
+
+    function updateDronesAndCombat(dt, elapsed) {
+      friendlyDrones.forEach((d, idx) => {
+        d.angle += dt * 2.5;
+        d.mesh.position.set(
+          playerPos.x + Math.cos(d.angle + idx) * 2.2,
+          playerPos.y + 3.4 + Math.sin(elapsed * 4 + idx) * 0.25,
+          playerPos.z + Math.sin(d.angle + idx) * 2.2
+        );
+
+        for (let i = evilBots.length - 1; i >= 0; i--) {
+          const bot = evilBots[i];
+          if (Math.hypot(d.mesh.position.x - bot.mesh.position.x, d.mesh.position.z - bot.mesh.position.z) < 6.5) {
+            spawnParticles(bot.mesh.position.x, 1.5, bot.mesh.position.z, 0x38bdf8, 18);
+            SoundFX.play("correct");
+            showAlert("🛸 მცველმა დრონმა გაანადგურა ვირუს-რობოტი!", "success");
+            scene.remove(bot.mesh);
+            evilBots.splice(i, 1);
+            updateObjectiveText();
+            break;
+          }
+        }
+      });
+    }
+
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt * 1.4;
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          particles.splice(i, 1);
+          continue;
+        }
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.vy -= 15 * dt;
+        p.mesh.scale.setScalar(p.life);
+      }
+    }
+
+    // ============================================================================
+    // 10. UI, დინამიური მიზანი და მასწავლებლის პანელი
+    // ============================================================================
+    function showAlert(msg, type = "success") {
+      const banner = document.getElementById("alert-banner");
+      banner.textContent = msg;
+      banner.className = `alert-banner ${type === "danger" ? "alert-danger" : "alert-success"}`;
+      clearTimeout(banner._timer);
+      banner._timer = setTimeout(() => {
+        banner.classList.add("hidden");
+      }, 4500);
+    }
+
+    function updateObjectiveText() {
+      const el = document.getElementById("objective-text");
+      if (!el) return;
+      if (evilBots.length > 0) {
+        el.textContent = "🚨 სასწრაფო! შეეჯახე წითელ ვირუს-რობოტს ქალაქის დასაცავად!";
+      } else if (GameState.crystals >= 10 && GameState.builtIndices.length < buildSlots.length) {
+        el.textContent = "🔨 გაქვს 10+ 💎! დააჭირე „აშენება“-ს ახალი ნაგებობის ასაგებად!";
+      } else if (GameState.builtIndices.length >= buildSlots.length) {
+        el.textContent = "🏆 ოთხივე კუნძული აშენებულია! შეგიძლია გააგრძელო კითხვები და რეკორდის მოხსნა!";
+      } else {
+        el.textContent = "💻 მიდი მანათობელ ტერმინალთან და დააჭირე [E]-ს კრისტალების მოსაპოვებლად!";
+      }
+    }
+
+    function saveAndRefreshUI() {
+      document.getElementById("hud-score").textContent = GameState.score;
+      document.getElementById("hud-crystals").textContent = GameState.crystals;
+      document.getElementById("hud-built").textContent = `${GameState.builtIndices.length} / ${buildSlots.length}`;
+      updateObjectiveText();
+      StorageManager.savePlayerState(GameState);
+    }
+
+    function setupControls() {
+      window.addEventListener("keydown", (e) => {
+        keys[e.code] = true;
+        if (e.code === "KeyE" && !GameState.isPaused && activeTerminal) {
+          openTerminalQuiz(activeTerminal);
+        }
+      });
+      window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+      window.addEventListener("mousedown", (e) => {
+        if (e.button === 2 || (e.button === 0 && e.target.tagName === "CANVAS")) {
+          isRightDragging = true;
+          lastMouseX = e.clientX;
+        }
+      });
+      window.addEventListener("mouseup", () => { isRightDragging = false; });
+      window.addEventListener("mousemove", (e) => {
+        if (isRightDragging && !GameState.isPaused) {
+          camYaw -= (e.clientX - lastMouseX) * 0.006;
+          lastMouseX = e.clientX;
+        }
+      });
+      window.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      document.querySelectorAll("#mobile-controls [data-key]").forEach(btn => {
+        const code = btn.getAttribute("data-key");
+        btn.addEventListener("touchstart", (e) => { e.preventDefault(); keys[code] = true; });
+        btn.addEventListener("touchend", (e) => { e.preventDefault(); keys[code] = false; });
+      });
+      document.getElementById("mob-jump").addEventListener("touchstart", (e) => { e.preventDefault(); keys["Space"] = true; });
+      document.getElementById("mob-jump").addEventListener("touchend", (e) => { e.preventDefault(); keys["Space"] = false; });
+      document.getElementById("mob-interact").addEventListener("click", () => {
+        if (activeTerminal) openTerminalQuiz(activeTerminal);
+      });
+      document.getElementById("interact-prompt").addEventListener("click", () => {
+        if (activeTerminal) openTerminalQuiz(activeTerminal);
+      });
+
+      const saved = StorageManager.loadPlayerState();
+      if (saved && saved.playerName) {
+        document.getElementById("player-name").value = saved.playerName;
+        document.getElementById("player-grade").value = saved.playerGrade || "7-9";
+      }
+
+      document.getElementById("btn-start-game").onclick = async () => {
+        const nameInput = document.getElementById("player-name").value.trim();
+        if (!nameInput) {
+          alert("გთხოვთ, შეიყვანოთ მოსწავლის სახელი და გვარი!");
+          return;
+        }
+        await StorageManager.fetchRemoteQuestions();
+        const existing = StorageManager.loadPlayerState();
+        if (existing && existing.playerName === nameInput) {
+          Object.assign(GameState, existing);
+        } else {
+          GameState.playerName = nameInput;
+          GameState.playerGrade = document.getElementById("player-grade").value;
+        }
+        GameState.isPaused = false;
+        document.getElementById("start-overlay").classList.remove("active");
+        applySavedBuildings();
+        saveAndRefreshUI();
+        showAlert(`მოგესალმები, ${GameState.playerName}! მიუახლოვდი ტერმინალს [E] მისიის დასაწყებად!`, "success");
+      };
+
+      document.getElementById("btn-reset-save").onclick = () => {
+        if (confirm("ნამდვილად გსურს შენახული პროგრესის წაშლა და თავიდან დაწყება?")) {
+          StorageManager.resetPlayerState();
+          location.reload();
+        }
+      };
+
+      document.getElementById("btn-build-now").onclick = () => buildNextStructure(false);
+      document.getElementById("btn-open-shop").onclick = () => {
+        GameState.isPaused = true;
+        renderShop();
+        document.getElementById("shop-modal").classList.add("active");
+      };
+      document.getElementById("btn-close-shop").onclick = () => {
+        document.getElementById("shop-modal").classList.remove("active");
+        GameState.isPaused = false;
+      };
+
+      document.getElementById("btn-open-guide").onclick = () => {
+        GameState.isPaused = true;
+        document.getElementById("guide-modal").classList.add("active");
+      };
+      document.getElementById("btn-close-guide").onclick = () => {
+        document.getElementById("guide-modal").classList.remove("active");
+        GameState.isPaused = false;
+      };
+      document.getElementById("btn-got-it").onclick = () => {
+        document.getElementById("guide-modal").classList.remove("active");
+        GameState.isPaused = false;
+      };
+
+      document.getElementById("btn-close-quiz").onclick = () => {
+        document.getElementById("quiz-modal").classList.remove("active");
+        GameState.isPaused = false;
+      };
+      document.getElementById("btn-next-question").onclick = () => {
+        if (activeTerminal) openTerminalQuiz(activeTerminal);
+      };
+
+      document.getElementById("btn-go-home").onclick = () => {
+        GameState.isPaused = true;
+        saveAndRefreshUI();
+        ["quiz-modal", "shop-modal", "guide-modal", "teacher-modal"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.remove("active");
+        });
+        document.getElementById("interact-prompt").classList.add("hidden");
+        document.getElementById("start-overlay").classList.add("active");
+      };
+
+      document.getElementById("btn-toggle-sound").onclick = (e) => {
+        SoundFX.enabled = !SoundFX.enabled;
+        e.target.textContent = SoundFX.enabled ? "🔊" : "🔇";
+      };
+
+      setupTeacherPanel();
+    }
+
+    function setupTeacherPanel() {
+      const modal = document.getElementById("teacher-modal");
+      document.getElementById("btn-open-teacher").onclick = () => {
+        GameState.isPaused = true;
+        modal.classList.add("active");
+      };
+      document.getElementById("btn-close-teacher").onclick = () => {
+        modal.classList.remove("active");
+        GameState.isPaused = false;
+      };
+
+      document.getElementById("btn-teacher-login").onclick = async () => {
+        const pass = document.getElementById("teacher-pass").value;
+        if (pass === "admin2026") {
+          document.getElementById("teacher-login-view").classList.add("hidden");
+          document.getElementById("teacher-dashboard-view").classList.remove("hidden");
+          await refreshTeacherData();
+        } else {
+          alert("არასწორი პაროლი! (სცადეთ: admin2026)");
+        }
+      };
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-content").forEach(c => c.classList.add("hidden"));
+          btn.classList.add("active");
+          document.getElementById(btn.dataset.tab).classList.remove("hidden");
+        };
+      });
+
+      document.getElementById("btn-add-question").onclick = () => {
+        const qText = document.getElementById("new-q-text").value.trim();
+        const opts = [
+          document.getElementById("new-q-opt0").value.trim(),
+          document.getElementById("new-q-opt1").value.trim(),
+          document.getElementById("new-q-opt2").value.trim(),
+          document.getElementById("new-q-opt3").value.trim()
+        ];
+        if (!qText || opts.some(o => !o)) {
+          alert("შეავსეთ კითხვა და ოთხივე სავარაუდო პასუხი!");
+          return;
+        }
+        const newQ = {
+          id: "custom_" + Date.now(),
+          island: parseInt(document.getElementById("new-q-island").value, 10),
+          category: document.getElementById("new-q-cat").value.trim() || "AI პრაქტიკუმი",
+          question: qText,
+          options: opts,
+          correct: parseInt(document.getElementById("new-q-correct").value, 10),
+          explanation: document.getElementById("new-q-exp").value.trim()
+        };
+        const all = StorageManager.addCustomQuestions([newQ]);
+        document.getElementById("total-q-count").textContent = all.length;
+        alert("კითხვა წარმატებით დაემატა ბაზაში!");
+        document.getElementById("new-q-text").value = "";
+      };
+
+      document.getElementById("bulk-file-input").onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const content = ev.target.result;
+          let imported = [];
+          if (file.name.endsWith(".json")) {
+            imported = JSON.parse(content);
+          } else {
+            const lines = content.split(/\r?\n/).filter(l => l.trim());
+            lines.forEach((line, i) => {
+              const parts = line.split(";");
+              if (parts.length >= 8 && !isNaN(parseInt(parts[7]))) {
+                imported.push({
+                  id: `csv_${Date.now()}_${i}`,
+                  category: parts[0].trim(),
+                  island: parseInt(parts[1]) || 1,
+                  question: parts[2].trim(),
+                  options: [parts[3].trim(), parts[4].trim(), parts[5].trim(), parts[6].trim()],
+                  correct: parseInt(parts[7]) || 0,
+                  explanation: (parts[8] || "").trim()
+                });
+              }
+            });
+          }
+          if (imported.length > 0) {
+            const all = StorageManager.addCustomQuestions(imported);
+            document.getElementById("total-q-count").textContent = all.length;
+            alert(`წარმატებით აიტვირთა ${imported.length} ახალი კითხვა! სულ ბაზაშია: ${all.length}`);
+          } else {
+            alert("ფაილში სწორი ფორმატის კითხვები ვერ მოიძებნა.");
+          }
+        };
+        reader.readAsText(file, "UTF-8");
+      };
+
+      document.getElementById("btn-download-sample-csv").onclick = () => {
+        const sample = "AI პრაქტიკუმი;1;რა არის ალგორითმი?;კომპიუტერის ნაწილი;ნაბიჯების თანმიმდევრობა;ვირუსი;ეკრანი;1;ალგორითმი არის ამოცანის გადაჭრის ზუსტი ინსტრუქცია.";
+        const blob = new Blob(["\uFEFF" + sample], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "kitxvebis-nimushi.csv";
+        a.click();
+      };
+
+      document.getElementById("btn-export-csv").onclick = async () => {
+        const list = await StorageManager.getLeaderboard();
+        let csv = "\uFEFFმოსწავლე;კლასი;ქულა;სწორი პასუხები;სულ კითხვა;აშენებული ბლოკები;ბოლო აქტივობა\n";
+        list.forEach(r => {
+          csv += `${r.name};${r.grade};${r.score};${r.correctCount};${r.totalAnswered};${r.builtCount};${r.updatedAt}\n`;
+        });
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "robotunia-shedegebi.csv";
+        a.click();
+      };
+
+      document.getElementById("firebase-url-input").value = StorageManager.getFirebaseUrl();
+      document.getElementById("btn-save-firebase").onclick = () => {
+        const url = StorageManager.setFirebaseUrl(document.getElementById("firebase-url-input").value);
+        document.getElementById("firebase-status").textContent = url
+          ? "✅ დაკავშირებულია: " + url
+          : "ℹ️ Firebase გათიშულია (მუშაობს ლოკალურ მეხსიერებაზე).";
+      };
+    }
+
+    async function refreshTeacherData() {
+      const allQ = StorageManager.getAllQuestions();
+      document.getElementById("total-q-count").textContent = allQ.length;
+
+      const tbody = document.querySelector("#students-table tbody");
+      tbody.innerHTML = "";
+      const list = await StorageManager.getLeaderboard();
+      list.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><b>${r.name}</b></td>
+          <td>${r.grade}</td>
+          <td>${r.score}</td>
+          <td>${r.correctCount} / ${r.totalAnswered}</td>
+          <td>${r.builtCount} / 24</td>
+          <td>${r.updatedAt}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      setupControls();
+      initThree();
+    });
+  </script>
+</body>
+</html>
